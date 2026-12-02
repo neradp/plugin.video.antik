@@ -31,14 +31,31 @@ this fork.
   search, keep the fanart background while navigating, and fall back to it when
   programme artwork is unavailable. Archive programmes without a thumbnail
   use their station logo. Live TV and archive have cinematic menu artwork;
-  each section has matching fanart, and archive search keeps a simpler
-  film-strip magnifying-glass icon.
-- **Archive search:** Search programme titles across visible channels and their
+  all main-menu entries share the same background, with matching fanart inside
+  each section. The archive search main-menu entry uses a
+  matching cinematic magnifying-glass image; search results without a station
+  logo retain the simpler search icon.
+- **Archive search:** Open the dedicated main-menu entry below Live TV and
+  Archive, with search-themed fanart inside the section. The Archive section lists only
+  channels. Search programme titles across visible channels and their
   configured archive retention. If retention is unknown, the search uses
   14 days. Results can also be requested through Kodi's JSON-RPC interface.
+  Broadcast dates and times are separate from titles; an optional
+  [Estuary modification](docs/estuary-station-logos.md#search-result-broadcast-times)
+  displays them with the EPG duration in the bottom-right info bar.
+- **Archive calendar:** Choose a channel's archive day in a monthly calendar.
+  Only days within that channel's archive are selectable. Use Kodi's Back
+  action to close it. Going back from the programmes reopens the calendar at
+  the selected day. An
+  optional [Estuary modification](docs/estuary-station-logos.md#archive-timeline)
+  displays each programme's start time in the list's icon column.
 - **Programme artwork:** Display available Antik artwork in live TV, archive
   listings and search results, and include it in XMLTV exports. Artwork URLs
   are cached for 20 days; the first lookup or EPG generation can take longer.
+- **Live programme progress:** Show programme titles without start and end
+  times. An optional [Estuary modification](docs/estuary-station-logos.md#live-programme-progress)
+  adds a progress bar to the List, Wide List and Icon Wall views. Progress is calculated
+  when the listing is loaded and updates when it is refreshed.
 - **Station logos:** Show local channel logos in Kodi and include them in M3U
   and XMLTV exports. A configured Picons server takes precedence. An optional
   [Estuary skin modification](docs/estuary-station-logos.md) displays logos
@@ -88,7 +105,7 @@ the existing configuration; there is no need to delete it. Enable the add-on
 and check its settings. If needed, enter your Antik credentials and select the
 service region.
 
-The fork's version (`0.0.4`) is lower than the original add-on's `1.2.0`.
+The fork's version (`0.0.5`) is lower than the original add-on's `1.2.0`.
 Kodi may treat replacing the original as a downgrade; check its
 prompts and the installed version.
 

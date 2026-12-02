@@ -1,0 +1,44 @@
+diff --git a/xml/View_50_List.xml b/xml/View_50_List.xml
+--- a/xml/View_50_List.xml
++++ b/xml/View_50_List.xml
+@@ -136,7 +136,7 @@
+ 				<viewtype label="$PARAM[viewtype_label]">list</viewtype>
+-				<visible>Container.Content(movies) | Container.Content(sets) | Container.Content(tvshows) | Container.Content(seasons) | Container.Content(games) | Window.IsActive(videoplaylist) | Window.IsActive(musicplaylist) | $EXP[videoasset_true]</visible>
++				<visible>Container.Content(movies) | Container.Content(sets) | Container.Content(tvshows) | Container.Content(seasons) | Container.Content(games) | Window.IsActive(videoplaylist) | Window.IsActive(musicplaylist) | $EXP[videoasset_true] | [String.StartsWith(Container.FolderPath,plugin://plugin.video.antik/) + String.Contains(Container.FolderPath,action=list_live)]</visible>
+ 				<focusedlayout height="list_item_height">
+ 					<control type="image">
+ 						<left>0</left>
+ 						<right>0</right>
+ 						<top>0</top>
+@@ -147,6 +147,16 @@
+ 						<texture colordiffuse="button_focus">lists/focus.png</texture>
+ 						<visible>Control.HasFocus($PARAM[list_id])</visible>
+ 					</control>
++					<control type="progress">
++						<right>10</right>
++						<centertop>50%</centertop>
++						<width>50</width>
++						<height>12</height>
++						<colordiffuse>88FFFFFF</colordiffuse>
++						<midtexture border="3">progress/texturebg_white.png</midtexture>
++						<visible>!String.IsEmpty(ListItem.Property(Antik.LiveProgress))</visible>
++						<info>ListItem.Property(Antik.LiveProgress)</info>
++					</control>
+ 					<control type="label">
+ 						<left>70</left>
+ 						<right>70</right>
+@@ -216,5 +226,14 @@
+ 				</focusedlayout>
+ 				<itemlayout height="list_item_height">
++					<control type="progress">
++						<right>10</right>
++						<centertop>50%</centertop>
++						<width>50</width>
++						<height>12</height>
++						<colordiffuse>88FFFFFF</colordiffuse>
++						<visible>!String.IsEmpty(ListItem.Property(Antik.LiveProgress))</visible>
++						<info>ListItem.Property(Antik.LiveProgress)</info>
++					</control>
+ 					<control type="label">
+ 						<left>70</left>
+ 						<right>70</right>

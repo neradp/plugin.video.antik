@@ -1,0 +1,11 @@
+diff --git a/xml/Includes_Home.xml b/xml/Includes_Home.xml
+--- a/xml/Includes_Home.xml
++++ b/xml/Includes_Home.xml
+@@ -410,6 +410,6 @@
+ 			</item>
+ 			<item>
+ 				<label>$ADDON[plugin.video.antik 300113]</label>
+-				<icon>special://home/addons/plugin.video.antik/resources/images/search.png</icon>
++				<icon>special://home/addons/plugin.video.antik/resources/images/search_menu.png</icon>
+ 				<onclick>ActivateWindow(Videos,plugin://plugin.video.antik/?action=search_archive,return)</onclick>
+ 				<visible>System.AddonIsEnabled(plugin.video.antik)</visible>

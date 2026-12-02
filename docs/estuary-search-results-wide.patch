@@ -1,0 +1,57 @@
+diff --git a/xml/View_55_WideList.xml b/xml/View_55_WideList.xml
+--- a/xml/View_55_WideList.xml
++++ b/xml/View_55_WideList.xml
+@@ -13,4 +13,53 @@
+ 					<bottom>$PARAM[bottom_offset]</bottom>
+ 					<right>0</right>
++					<focusedlayout height="list_item_height" condition="String.StartsWith(Container.FolderPath,plugin://plugin.video.antik/) + String.Contains(Container.FolderPath,action=search_archive)">
++						<control type="image">
++							<left>0</left>
++							<right>0</right>
++							<top>0</top>
++							<bottom>0</bottom>
++							<texture colordiffuse="button_focus">lists/focus.png</texture>
++							<visible>Control.HasFocus(55)</visible>
++						</control>
++						<control type="image">
++							<left>35</left>
++							<centertop>50%</centertop>
++							<width>32</width>
++							<height>32</height>
++							<aspectratio>keep</aspectratio>
++							<texture>$VAR[ListWatchedIconVar]</texture>
++						</control>
++						<control type="label">
++							<left>105</left>
++							<right>40</right>
++							<top>0</top>
++							<bottom>0</bottom>
++							<aligny>center</aligny>
++							<font>font27</font>
++							<scroll>true</scroll>
++							<label>$INFO[ListItem.Label]</label>
++							<shadowcolor>text_shadow</shadowcolor>
++						</control>
++					</focusedlayout>
++					<itemlayout height="list_item_height" condition="String.StartsWith(Container.FolderPath,plugin://plugin.video.antik/) + String.Contains(Container.FolderPath,action=search_archive)">
++						<control type="image">
++							<left>35</left>
++							<centertop>50%</centertop>
++							<width>32</width>
++							<height>32</height>
++							<aspectratio>keep</aspectratio>
++							<texture>$VAR[ListWatchedIconVar]</texture>
++						</control>
++						<control type="label">
++							<left>105</left>
++							<right>40</right>
++							<top>0</top>
++							<bottom>0</bottom>
++							<aligny>center</aligny>
++							<font>font27</font>
++							<label>$INFO[ListItem.Label]</label>
++							<shadowcolor>text_shadow</shadowcolor>
++						</control>
++					</itemlayout>
+ 					<scrolltime tween="cubic" easing="out">500</scrolltime>
+ 					<orientation>vertical</orientation>

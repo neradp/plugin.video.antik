@@ -1,0 +1,71 @@
+diff --git a/xml/View_55_WideList.xml b/xml/View_55_WideList.xml
+--- a/xml/View_55_WideList.xml
++++ b/xml/View_55_WideList.xml
+@@ -18,4 +18,67 @@
+ 					<movement>6</movement>
+ 					<focusposition>5</focusposition>
++					<focusedlayout height="list_item_height" condition="String.StartsWith(Container.FolderPath,plugin://plugin.video.antik/) + String.Contains(Container.FolderPath,action=list_live)">
++						<control type="image">
++							<left>0</left>
++							<right>0</right>
++							<bottom>0</bottom>
++							<texture colordiffuse="button_focus">lists/focus.png</texture>
++							<visible>Control.HasFocus(55)</visible>
++						</control>
++						<control type="image">
++							<left>35</left>
++							<centertop>50%</centertop>
++							<width>32</width>
++							<height>32</height>
++							<texture>$VAR[ListWatchedIconVar]</texture>
++						</control>
++						<control type="label">
++							<left>105</left>
++							<top>0</top>
++							<bottom>0</bottom>
++							<right>110</right>
++							<aligny>center</aligny>
++							<scroll>true</scroll>
++							<label>$INFO[ListItem.Label]</label>
++							<shadowcolor>text_shadow</shadowcolor>
++						</control>
++						<control type="progress">
++							<right>40</right>
++							<centertop>50%</centertop>
++							<width>50</width>
++							<height>12</height>
++							<colordiffuse>88FFFFFF</colordiffuse>
++							<midtexture border="3">progress/texturebg_white.png</midtexture>
++							<visible>!String.IsEmpty(ListItem.Property(Antik.LiveProgress))</visible>
++							<info>ListItem.Property(Antik.LiveProgress)</info>
++						</control>
++					</focusedlayout>
++					<itemlayout height="list_item_height" condition="String.StartsWith(Container.FolderPath,plugin://plugin.video.antik/) + String.Contains(Container.FolderPath,action=list_live)">
++						<control type="image">
++							<left>35</left>
++							<centertop>50%</centertop>
++							<width>32</width>
++							<height>32</height>
++							<texture colordiffuse="grey">$VAR[ListWatchedIconVar]</texture>
++						</control>
++						<control type="label">
++							<left>105</left>
++							<top>0</top>
++							<bottom>0</bottom>
++							<right>110</right>
++							<aligny>center</aligny>
++							<label>$INFO[ListItem.Label]</label>
++							<shadowcolor>text_shadow</shadowcolor>
++						</control>
++						<control type="progress">
++							<right>40</right>
++							<centertop>50%</centertop>
++							<width>50</width>
++							<height>12</height>
++							<colordiffuse>88FFFFFF</colordiffuse>
++							<visible>!String.IsEmpty(ListItem.Property(Antik.LiveProgress))</visible>
++							<info>ListItem.Property(Antik.LiveProgress)</info>
++						</control>
++					</itemlayout>
+ 					<onleft>9000</onleft>
+ 					<onright>531</onright>

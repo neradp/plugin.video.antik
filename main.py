@@ -38,6 +38,13 @@ def main_menu():
                       'icon': os.path.join(icons_dir, 'archive.png'), 'fanart': fanart})
     xbmcplugin.addDirectoryItem(_handle, url, list_item, True)
 
+    list_item = xbmcgui.ListItem(label = addon.getLocalizedString(300113))
+    url = get_url(action='search_archive', label = addon.getLocalizedString(300113))
+    list_item.setArt({'thumb': os.path.join(icons_dir, 'search_menu.png'),
+                      'icon': os.path.join(icons_dir, 'search_menu.png'),
+                      'fanart': fanart})
+    xbmcplugin.addDirectoryItem(_handle, url, list_item, True)
+
     if addon.getSetting('hide_settings') != 'true':
         list_item = xbmcgui.ListItem(label = addon.getLocalizedString(300100))
         url = get_url(action='list_settings', label = addon.getLocalizedString(300100))  
@@ -53,7 +60,9 @@ def router(paramstring):
     params = dict(parse_qsl(paramstring))
     if params.get('action') == 'list_live':
         fanart = os.path.join(addon_path, 'resources', 'images', 'live_fanart.jpg')
-    elif params.get('action') in ('list_archive', 'search_archive', 'list_archive_days', 'list_program'):
+    elif params.get('action') == 'search_archive':
+        fanart = os.path.join(addon_path, 'resources', 'images', 'search_fanart.jpg')
+    elif params.get('action') in ('list_archive', 'list_archive_days', 'list_program'):
         fanart = os.path.join(addon_path, 'resources', 'images', 'archive_fanart.jpg')
     else:
         fanart = os.path.join(addon_path, 'fanart.jpg')

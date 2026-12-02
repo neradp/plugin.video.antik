@@ -1,0 +1,90 @@
+diff --git a/xml/View_50_List.xml b/xml/View_50_List.xml
+--- a/xml/View_50_List.xml
++++ b/xml/View_50_List.xml
+@@ -156,6 +156,30 @@
+ 						<font>font27</font>
+ 						<label>$VAR[ListLabelVar]</label>
+ 						<shadowcolor>text_shadow</shadowcolor>
++						<visible>String.IsEmpty(ListItem.Property(Antik.ArchiveStart))</visible>
++					</control>
++					<control type="label">
++						<left>120</left>
++						<right>70</right>
++						<top>0</top>
++						<bottom>0</bottom>
++						<aligny>center</aligny>
++						<scroll>true</scroll>
++						<font>font27</font>
++						<label>$INFO[ListItem.Property(Antik.ArchiveTitle)]</label>
++						<shadowcolor>text_shadow</shadowcolor>
++						<visible>!String.IsEmpty(ListItem.Property(Antik.ArchiveStart))</visible>
++					</control>
++					<control type="label">
++						<left>20</left>
++						<width>90</width>
++						<top>0</top>
++						<bottom>0</bottom>
++						<aligny>center</aligny>
++						<font>font23_narrow</font>
++						<label>$INFO[ListItem.Property(Antik.ArchiveStart)]</label>
++						<shadowcolor>text_shadow</shadowcolor>
++						<visible>!String.IsEmpty(ListItem.Property(Antik.ArchiveStart))</visible>
+ 					</control>
+ 					<control type="label">
+ 						<top>0</top>
+@@ -176,6 +200,7 @@
+ 						<height>32</height>
+ 						<texture>$VAR[ListWatchedIconVar]</texture>
+ 						<animation effect="fade" start="30" end="100" time="300" reversible="false">Focus</animation>
++						<visible>String.IsEmpty(ListItem.Property(Antik.ArchiveStart))</visible>
+ 					</control>
+ 					<control type="image">
+ 						<left>21</left>
+@@ -185,7 +210,7 @@
+ 						<texture colordiffuse="button_focus">$VAR[ListWatchedIconVar]</texture>
+ 						<animation effect="fade" start="0" end="100" time="300" reversible="false">Focus</animation>
+ 						<animation effect="fade" time="150">VisibleChange</animation>
+-						<visible>!Control.HasFocus($PARAM[list_id])</visible>
++						<visible>!Control.HasFocus($PARAM[list_id]) + String.IsEmpty(ListItem.Property(Antik.ArchiveStart))</visible>
+ 					</control>
+ 				</focusedlayout>
+ 				<itemlayout height="list_item_height">
+@@ -198,6 +223,30 @@
+ 						<font>font27</font>
+ 						<label>$VAR[ListLabelVar]</label>
+ 						<shadowcolor>text_shadow</shadowcolor>
++						<visible>String.IsEmpty(ListItem.Property(Antik.ArchiveStart))</visible>
++					</control>
++					<control type="label">
++						<left>120</left>
++						<right>70</right>
++						<top>0</top>
++						<bottom>0</bottom>
++						<aligny>center</aligny>
++						<font>font27</font>
++						<label>$INFO[ListItem.Property(Antik.ArchiveTitle)]</label>
++						<shadowcolor>text_shadow</shadowcolor>
++						<visible>!String.IsEmpty(ListItem.Property(Antik.ArchiveStart))</visible>
++					</control>
++					<control type="label">
++						<left>20</left>
++						<width>90</width>
++						<top>0</top>
++						<bottom>0</bottom>
++						<aligny>center</aligny>
++						<font>font23_narrow</font>
++						<label>$INFO[ListItem.Property(Antik.ArchiveStart)]</label>
++						<textcolor>grey</textcolor>
++						<shadowcolor>text_shadow</shadowcolor>
++						<visible>!String.IsEmpty(ListItem.Property(Antik.ArchiveStart))</visible>
+ 					</control>
+ 					<control type="label">
+ 						<left>20</left>
+@@ -217,6 +266,7 @@
+ 						<width>32</width>
+ 						<height>32</height>
+ 						<texture colordiffuse="grey">$VAR[ListWatchedIconVar]</texture>
++						<visible>String.IsEmpty(ListItem.Property(Antik.ArchiveStart))</visible>
+ 					</control>
+ 				</itemlayout>
+ 			</control>

@@ -5,12 +5,13 @@ import sys
 import tempfile
 import types
 import unittest
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
 LIB = Path(__file__).resolve().parents[1] / 'resources' / 'lib'
 ARCHIVE_FANART = os.path.join('addon-path', 'resources', 'images', 'archive_fanart.jpg')
+SEARCH_FANART = os.path.join('addon-path', 'resources', 'images', 'search_fanart.jpg')
 
 
 def load_module(name, path):
@@ -152,6 +153,7 @@ class ArchiveSearchUiTests(unittest.TestCase):
             'resources.lib.api': MagicMock(), 'resources.lib.session': MagicMock(),
             'resources.lib.artwork_cache': types.SimpleNamespace(ArtworkCache=self.cache),
             'resources.lib.station_logos': types.SimpleNamespace(channel_logo=MagicMock(return_value=None)),
+            'resources.lib.archive_calendar': types.SimpleNamespace(choose_archive_day=MagicMock()),
             'resources.lib.epg': types.SimpleNamespace(
                 get_channel_epg=MagicMock(),
                 epg_listitem=lambda list_item, epg, logo: list_item,
@@ -197,7 +199,7 @@ class ArchiveSearchUiTests(unittest.TestCase):
         self.assertEqual(args[2].setArt.call_args.args[0], {
             'icon': 'station.png',
             'thumb': 'station.png',
-            'fanart': ARCHIVE_FANART,
+            'fanart': SEARCH_FANART,
         })
         self.archive.channel_logo.assert_called_once_with(
             {'id': '1', 'name': 'One', 'archive': False, 'archive_days': 2},
@@ -238,10 +240,15 @@ class ArchiveSearchUiTests(unittest.TestCase):
             self.archive.search_archive('Archive', 'Film')
         start = datetime.fromtimestamp(1000000000)
         end = datetime.fromtimestamp(1000003600)
-        expected_label = '{}   {} {} {} - {}'.format(
-            'Film & život', self.archive.day_translation_short[start.strftime('%w')],
+        expected_broadcast = '{} {} {} - {}'.format(
+            self.archive.day_translation_short[start.strftime('%w')],
             start.strftime('%d.%m'), start.strftime('%H:%M'), end.strftime('%H:%M'))
-        self.assertEqual(self.gui.ListItem.call_args.kwargs['label'], expected_label)
+        self.assertEqual(self.gui.ListItem.call_args.kwargs['label'], 'Film & život')
+        self.plugin.addDirectoryItem.call_args.args[2].setLabel2.assert_called_once_with(expected_broadcast)
+        self.plugin.addDirectoryItem.call_args.args[2].setProperty.assert_any_call(
+            'Antik.SearchBroadcast', expected_broadcast)
+        self.plugin.addDirectoryItem.call_args.args[2].setProperty.assert_any_call(
+            'Antik.SearchDuration', '01:00')
         metadata = json.loads(self.plugin.addDirectoryItem.call_args.args[1]['metadata'])
         self.assertEqual(metadata, {'title': 'Film & život', 'description': 'Popis relácie',
                                     'genres': ['film'], 'art': art})
@@ -249,85 +256,126 @@ class ArchiveSearchUiTests(unittest.TestCase):
         self.assertEqual(item_art['icon'], 'station.png')
         self.assertEqual(item_art['poster'], 'https://example.test/cover.jpg')
         self.assertEqual(item_art['thumb'], 'https://example.test/cover.jpg')
-        self.assertEqual(item_art['fanart'], ARCHIVE_FANART)
+        self.assertEqual(item_art['fanart'], SEARCH_FANART)
+
+    def test_search_separates_repeated_titles_from_broadcast_times(self):
+        self.channels.get_channels_list.return_value = {'1': {'id': '1', 'name': 'One'}}
+        starts = [datetime(2026, 12, 1, 23, 30), datetime(2026, 11, 30, 20, 0)]
+        self.search.return_value = [
+            {'channel_id': '1', 'title': 'Film', 'startts': start.timestamp(),
+             'endts': (start + timedelta(hours=1)).timestamp(), 'start': start.isoformat(),
+             'stop': (start + timedelta(hours=1)).isoformat()}
+            for start in starts
+        ]
+        items = [MagicMock(), MagicMock()]
+        self.gui.ListItem.side_effect = items
+        self.archive.day_translation_short = {'1': 'Mo', '2': 'Tu'}
+        self.archive.search_archive('Search', 'Film')
+        self.assertEqual(
+            [call.kwargs['label'] for call in self.gui.ListItem.call_args_list],
+            ['Film', 'Film'])
+        items[0].setLabel2.assert_called_once_with('Tu 01.12 23:30 - 00:30')
+        items[1].setLabel2.assert_called_once_with('Mo 30.11 20:00 - 21:00')
+        items[0].setProperty.assert_any_call('Antik.SearchBroadcast', 'Tu 01.12 23:30 - 00:30')
+        items[1].setProperty.assert_any_call('Antik.SearchBroadcast', 'Mo 30.11 20:00 - 21:00')
+        items[0].setProperty.assert_any_call('Antik.SearchDuration', '01:00')
+        self.assertEqual(self.plugin.addDirectoryItem.call_count, 2)
+
+    def test_search_duration_exceeds_one_day_and_invalid_duration_is_hidden(self):
+        self.channels.get_channels_list.return_value = {'1': {'id': '1', 'name': 'One'}}
+        self.search.return_value = [
+            {'channel_id': '1', 'title': 'Long', 'startts': 1000000000,
+             'endts': 1000090060, 'start': 'start', 'stop': 'stop'},
+            {'channel_id': '1', 'title': 'Invalid', 'startts': 1000000000,
+             'endts': 1000000000, 'start': 'start', 'stop': 'stop'},
+        ]
+        items = [MagicMock(), MagicMock()]
+        self.gui.ListItem.side_effect = items
+        self.archive.search_archive('Search', 'Film')
+        items[0].setProperty.assert_any_call('Antik.SearchDuration', '25:01')
+        self.assertNotIn(
+            'Antik.SearchDuration',
+            [call.args[0] for call in items[1].setProperty.call_args_list])
+        self.xbmc.log.assert_called_once()
 
     def test_archive_channel_folder_uses_logo(self):
         self.channels.get_channels_list.return_value = {
             1: {'id': '1', 'name': 'One', 'archive': True, 'archive_days': 14},
         }
-        self.gui.ListItem.side_effect = [MagicMock(), MagicMock()]
+        self.gui.ListItem.side_effect = [MagicMock()]
         self.archive.channel_logo.return_value = 'station.png'
         self.archive.list_archive('Archive')
-        search, channel = self.plugin.addDirectoryItem.call_args_list
-        search.args[2].setArt.assert_called_once_with({
-            'icon': os.path.join('addon-path', 'resources', 'images', 'search.png'),
-            'thumb': os.path.join('addon-path', 'resources', 'images', 'search.png'),
-            'fanart': ARCHIVE_FANART,
-        })
+        self.plugin.addDirectoryItem.assert_called_once()
+        channel = self.plugin.addDirectoryItem.call_args
+        self.assertEqual(channel.args[1]['action'], 'list_archive_days')
         channel.args[2].setArt.assert_called_once_with({
             'icon': 'station.png', 'thumb': 'station.png',
             'fanart': ARCHIVE_FANART,
         })
         self.assertTrue(channel.args[3])
 
-    def test_archive_days_use_special_and_weekday_calendar_icons(self):
+    def test_archive_calendar_opens_selected_day(self):
+        from urllib.parse import urlencode
         fixed_today = datetime(2026, 1, 5).date()
-        channel = {'id': '1', 'name': 'One'}
-        self.channels.get_channels_list.return_value = {'1': channel}
-        self.archive.channel_logo.return_value = 'station.png'
-        items = [MagicMock() for _ in range(9)]
-        self.gui.ListItem.side_effect = items
         short_days = {'0': 'Ne', '1': 'Po', '2': 'Ut', '3': 'St',
                       '4': 'Št', '5': 'Pi', '6': 'So'}
-        with patch.object(self.archive, 'date') as date_class, \
+        self.archive.get_url = lambda **kwargs: 'plugin://plugin.video.antik/?' + urlencode(kwargs)
+        directory = self.archive.get_url(action='list_archive_days', id='1', days='8', label='Archive / One')
+        expected = self.archive.get_url(action='list_program', id='1', day_min=5,
+                                        label='Archive / One / St 31.12')
+        self.xbmc.getInfoLabel.side_effect = [directory, expected]
+        self.gui.Window.return_value.getProperty.return_value = '2025-12-30'
+        def choose(*args):
+            args[6]()
+            args[7](date(2025, 12, 31))
+        self.archive.choose_archive_day.side_effect = choose
+        with patch.object(self.archive, 'date', wraps=date) as date_class, \
                 patch.object(self.archive, 'day_translation_short', short_days):
             date_class.today.return_value = fixed_today
             self.archive.list_archive_days('1', 'Archive / One', '8')
-        calls = self.plugin.addDirectoryItem.call_args_list
-        self.assertEqual(len(calls), 9)
-        self.channels.get_channels_list.assert_called_once_with('id')
-        self.archive.channel_logo.assert_called_once_with(channel, self.addon.Addon.return_value)
-        expected_labels = (
-            'Dnes', 'Včera', '03.01', '02.01', '01.01',
-            '31.12', '30.12', '29.12', '28.12',
-        )
-        self.assertEqual(
-            [call.kwargs['label'] for call in self.gui.ListItem.call_args_list],
-            list(expected_labels))
-        expected_breadcrumbs = (
-            'Dnes', 'Včera', 'So 03.01', 'Pi 02.01', 'Št 01.01',
-            'St 31.12', 'Ut 30.12', 'Po 29.12', 'Ne 28.12',
-        )
-        icon_names = (
-            'archive_today.png', 'archive_yesterday.png', 'archive_saturday.png',
-            'archive_friday.png', 'archive_thursday.png', 'archive_wednesday.png',
-            'archive_tuesday.png', 'archive_monday.png', 'archive_sunday.png',
-        )
-        for day, (item, call, icon_name) in enumerate(zip(items, calls, icon_names)):
-            icon = os.path.join('addon-path', 'resources', 'images', icon_name)
-            item.setArt.assert_called_once_with({
-                'icon': icon, 'thumb': icon, 'poster': 'station.png',
-                'fanart': ARCHIVE_FANART,
-            })
-            self.assertEqual(call.args[1]['action'], 'list_program')
-            self.assertEqual(call.args[1]['id'], '1')
-            self.assertEqual(call.args[1]['day_min'], day)
-            self.assertEqual(
-                call.args[1]['label'],
-                'Archive / One / ' + expected_breadcrumbs[day])
-            self.assertTrue(call.args[3])
+        args = self.archive.choose_archive_day.call_args.args
+        self.assertEqual(args[:6], (self.addon.Addon.return_value, 'Archive / One', fixed_today, '8',
+                                    ['Po', 'Ut', 'St', 'Št', 'Pi', 'So', 'Ne'], date(2025, 12, 30)))
+        self.gui.Window.return_value.setProperty.assert_called_once_with(
+            'Antik.ArchiveCalendar.1', '2025-12-31')
+        self.xbmc.executebuiltin.assert_called_once_with('Container.Update({})'.format(expected))
+        self.assertEqual(self.plugin.addDirectoryItem.call_count, 9)
+        self.plugin.endOfDirectory.assert_called_once_with(1, cacheToDisc=False)
 
-    def test_archive_day_uses_calendar_thumbnail_without_station_logo(self):
-        self.channels.get_channels_list.return_value = {
-            '1': {'id': '1', 'name': 'One'},
-        }
-        with patch.object(self.archive, 'date') as date_class:
-            date_class.today.return_value = datetime(2026, 1, 5).date()
-            self.archive.list_archive_days('1', 'Archive / One', '0')
-        icon = os.path.join('addon-path', 'resources', 'images', 'archive_today.png')
-        self.gui.ListItem.return_value.setArt.assert_called_once_with({
-            'icon': icon, 'thumb': icon, 'poster': icon, 'fanart': ARCHIVE_FANART,
-        })
+    def test_archive_calendar_cancel_closes_directory(self):
+        from urllib.parse import urlencode
+        self.archive.get_url = lambda **kwargs: 'plugin://plugin.video.antik/?' + urlencode(kwargs)
+        self.xbmc.getInfoLabel.side_effect = [self.archive.get_url(
+            action='list_archive_days', id='1', days='0', label='Archive / One'), 'plugin://other/']
+        self.gui.Window.return_value.getProperty.return_value = ''
+        self.gui.getCurrentWindowId.return_value = 10025
+        self.archive.choose_archive_day.side_effect = lambda *args: (args[6](), args[8]())
+        self.archive.list_archive_days('1', 'Archive / One', '0')
+        self.xbmc.executebuiltin.assert_called_once_with('Action(Back,10025)')
+        self.plugin.endOfDirectory.assert_called_once_with(1, cacheToDisc=False)
+
+    def test_calendar_does_not_redirect_after_navigation_away(self):
+        from urllib.parse import urlencode
+        self.archive.get_url = lambda **kwargs: 'plugin://plugin.video.antik/?' + urlencode(kwargs)
+        directory = self.archive.get_url(action='list_archive_days', id='1', days='0', label='Archive / One')
+        self.xbmc.getInfoLabel.return_value = 'plugin://other/'
+        self.xbmc.Monitor.return_value.waitForAbort.return_value = True
+        self.gui.Window.return_value.getProperty.return_value = ''
+        self.archive.choose_archive_day.side_effect = lambda *args: (args[6](), args[7](date.today()))
+        self.archive.list_archive_days('1', 'Archive / One', '0')
+        self.xbmc.executebuiltin.assert_not_called()
+
+    def test_archive_program_requests_selected_local_date_across_clock_change(self):
+        fixed_now = datetime(2026, 3, 30, 12, 0)
+        self.archive.get_channel_epg.return_value = {}
+        self.channels.get_channels_list.return_value = {}
+        with patch.object(self.archive, 'datetime', wraps=datetime) as datetime_class, \
+                patch.object(self.archive.time, 'mktime', side_effect=[1000, 1000 + 23 * 3600]) as mktime:
+            datetime_class.today.return_value = fixed_now
+            self.archive.list_program('1', '1', 'Archive / One')
+        self.assertEqual(mktime.call_args_list[0].args[0][:6], (2026, 3, 29, 0, 0, 0))
+        self.assertEqual(mktime.call_args_list[1].args[0][:6], (2026, 3, 30, 0, 0, 0))
+        self.archive.get_channel_epg.assert_called_once_with('1', 1000, 1000 + 23 * 3600 - 1)
 
     def test_archive_program_artwork_is_attached(self):
         now = datetime.now().timestamp()
@@ -350,7 +398,11 @@ class ArchiveSearchUiTests(unittest.TestCase):
         item.setArt.assert_called_once_with({
             'poster': poster, 'thumb': poster, 'fanart': fanart,
         })
-        item.setProperty.assert_called_once_with('IsPlayable', 'true')
+        self.assertEqual(dict(call.args for call in item.setProperty.call_args_list), {
+            'Antik.ArchiveStart': start_time,
+            'Antik.ArchiveTitle': 'Film',
+            'IsPlayable': 'true',
+        })
         self.assertEqual(self.plugin.addDirectoryItem.call_args.args[1],
                          {'action': 'play_archive', 'id': '1', 'start': 'start', 'stop': 'stop'})
         self.artwork.API.assert_not_called()
@@ -446,7 +498,7 @@ class ArchiveSearchUiTests(unittest.TestCase):
             'icon': os.path.join('addon-path', 'resources', 'images', 'search.png'),
             'poster': 'https://extendedepg-gonet.antik.sk/programme_icon/1',
             'thumb': 'https://extendedepg-gonet.antik.sk/programme_icon/1',
-            'fanart': ARCHIVE_FANART,
+            'fanart': SEARCH_FANART,
         })
 
         self.antik_cache.get.return_value = (False, None)
@@ -460,7 +512,7 @@ class ArchiveSearchUiTests(unittest.TestCase):
         self.plugin.addDirectoryItem.call_args.args[2].setArt.assert_called_once_with({
             'icon': os.path.join('addon-path', 'resources', 'images', 'search.png'),
             'thumb': os.path.join('addon-path', 'resources', 'images', 'search.png'),
-            'fanart': ARCHIVE_FANART,
+            'fanart': SEARCH_FANART,
         })
 
     def test_artwork_api_failure_stops_lookups_but_keeps_all_results(self):
@@ -483,7 +535,7 @@ class ArchiveSearchUiTests(unittest.TestCase):
             'icon': os.path.join('addon-path', 'resources', 'images', 'search.png'),
             'poster': cached['poster'],
             'thumb': cached['poster'],
-            'fanart': ARCHIVE_FANART,
+            'fanart': SEARCH_FANART,
         })
         self.antik_cache.put.assert_not_called()
         self.gui.Dialog.return_value.notification.assert_not_called()
@@ -554,16 +606,14 @@ class StationLogoTests(unittest.TestCase):
         self.artwork.get.side_effect = [{'fanart': fanart}, {}]
         items = [MagicMock(), MagicMock(), MagicMock()]
         self.gui.ListItem.side_effect = items
-        live.list_live('Live')
-        start_time = datetime.fromtimestamp(1000000000).strftime('%H:%M')
-        end_time = datetime.fromtimestamp(1000003600).strftime('%H:%M')
+        with patch.object(live.time, 'time', return_value=1000001800):
+            live.list_live('Live')
         self.assertEqual(
             [call.kwargs['label'] for call in self.gui.ListItem.call_args_list],
-            [
-                'Film   {} - {}'.format(start_time, end_time),
-                'News   {} - {}'.format(start_time, end_time),
-                'Third',
-            ])
+            ['Film', 'News', 'Third'])
+        for item in items[:2]:
+            item.setProperty.assert_any_call('Antik.LiveProgress', '50')
+        items[2].setProperty.assert_called_once_with('IsPlayable', 'true')
         self.assertEqual(self.epg_listitem.call_count, 2)
         self.plugin.setContent.assert_called_once_with(1, 'files')
         default_fanart = str(
@@ -579,9 +629,30 @@ class StationLogoTests(unittest.TestCase):
             item.setOverlay.assert_called_once_with(self.gui.ICON_OVERLAY_NONE)
             item.getVideoInfoTag.return_value.setMediaType.assert_called_once_with('movie')
             item.setInfo.assert_not_called()
-            item.setProperty.assert_called_once_with('IsPlayable', 'true')
+            item.setProperty.assert_any_call('IsPlayable', 'true')
         self.assertEqual(self.artwork.get.call_count, 2)
         self.assertEqual(self.plugin.addDirectoryItem.call_count, 3)
+
+    def test_live_progress_clamps_and_omits_invalid_interval(self):
+        with patch.dict(sys.modules, {'resources.lib.station_logos': self.logos}):
+            live = load_module('test_live', LIB / 'live.py')
+        live._handle = 1
+        self.channels.get_channels_list.return_value = {
+            n: {'id': str(n), 'name': str(n)} for n in range(1, 4)
+        }
+        self.epg.return_value = {
+            '1': {'title': 'Before', 'startts': 200, 'endts': 300},
+            '2': {'title': 'After', 'startts': 0, 'endts': 100},
+            '3': {'title': 'Invalid', 'startts': 100, 'endts': 100},
+        }
+        items = [MagicMock(), MagicMock(), MagicMock()]
+        self.gui.ListItem.side_effect = items
+        with patch.object(live.time, 'time', return_value=150):
+            live.list_live('Live')
+        items[0].setProperty.assert_any_call('Antik.LiveProgress', '0')
+        items[1].setProperty.assert_any_call('Antik.LiveProgress', '100')
+        items[2].setProperty.assert_called_once_with('IsPlayable', 'true')
+        self.xbmc.log.assert_called_once()
 
 
 class ArtworkCacheTests(unittest.TestCase):

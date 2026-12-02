@@ -1,11 +1,12 @@
 # -*- coding: utf-8 -*-
 import os
 import sys
+import time
+import xbmc
 import xbmcgui
 import xbmcplugin
 import xbmcaddon
 
-from datetime import datetime
 from resources.lib.channels import Channels 
 from resources.lib.epg import get_live_epg, epg_listitem
 from resources.lib.station_logos import channel_logo
@@ -29,12 +30,15 @@ def list_live(label):
             logo = channel_logo(channels_list[num], addon)
             if channels_list[num]['id'] in epg:
                 epg_item = epg[channels_list[num]['id']]
-                start_time = datetime.fromtimestamp(epg_item['startts']).strftime('%H:%M')
-                end_time = datetime.fromtimestamp(epg_item['endts']).strftime('%H:%M')
-                item_label = '{}   {} - {}'.format(
-                    epg_item['title'], start_time, end_time)
-                list_item = xbmcgui.ListItem(label = item_label)
+                list_item = xbmcgui.ListItem(label = epg_item['title'])
                 list_item = epg_listitem(list_item = list_item, epg = epg_item, logo = None)
+                start = epg_item['startts']
+                end = epg_item['endts']
+                if end > start:
+                    progress = min(100, max(0, int((time.time() - start) * 100 / (end - start))))
+                    list_item.setProperty('Antik.LiveProgress', str(progress))
+                else:
+                    xbmc.log('Antik TV > Invalid live EPG interval for channel ' + str(channels_list[num]['id']), xbmc.LOGWARNING)
                 antik_art = artwork.get(epg_item)
                 item_art = {'fanart': fanart}
                 item_art.update(antik_art)

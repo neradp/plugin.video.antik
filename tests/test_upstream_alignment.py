@@ -128,17 +128,18 @@ class ChannelManagementTests(unittest.TestCase):
 class MainMenuArtworkTests(unittest.TestCase):
     def test_main_menu_items_have_icons_and_fanart(self):
         plugin = MagicMock()
-        list_items = [MagicMock() for _ in range(3)]
+        list_items = [MagicMock() for _ in range(4)]
         gui = MagicMock()
         gui.ListItem.side_effect = list_items
         addon = MagicMock()
         addon.Addon.return_value.getAddonInfo.return_value = 'addon-path'
         addon.Addon.return_value.getSetting.return_value = 'false'
+        addon.Addon.return_value.getLocalizedString.side_effect = str
         modules = {
             'xbmcgui': gui,
             'xbmcplugin': plugin,
             'xbmcaddon': addon,
-            'resources.lib.utils': types.SimpleNamespace(get_url=MagicMock(), check_settings=MagicMock()),
+            'resources.lib.utils': types.SimpleNamespace(get_url=lambda **kwargs: kwargs, check_settings=MagicMock()),
             'resources.lib.session': MagicMock(),
             'resources.lib.channels': MagicMock(),
             'resources.lib.live': MagicMock(),
@@ -155,8 +156,12 @@ class MainMenuArtworkTests(unittest.TestCase):
         plugin.setPluginFanart.assert_called_once_with(
             1, str(Path('addon-path') / 'fanart.jpg'))
         items = [entry.args[2] for entry in plugin.addDirectoryItem.call_args_list]
-        self.assertEqual(len(items), 3)
-        for item, name in zip(items, ('livetv.png', 'archive.png', 'settings.png')):
+        self.assertEqual(len(items), 4)
+        self.assertEqual(
+            [entry.args[1]['action'] for entry in plugin.addDirectoryItem.call_args_list],
+            ['list_live', 'list_archive', 'search_archive', 'list_settings'])
+        self.assertEqual(gui.ListItem.call_args_list[2].kwargs['label'], '300113')
+        for item, name in zip(items, ('livetv.png', 'archive.png', 'search_menu.png', 'settings.png')):
             path = str(Path('addon-path') / 'resources' / 'images' / name)
             item.setArt.assert_called_once_with({
                 'thumb': path,
@@ -168,9 +173,16 @@ class MainMenuArtworkTests(unittest.TestCase):
                 ('action=list_archive&label=Archive', 'archive_fanart.jpg'),
                 ('action=list_archive_days&id=1&days=1&label=Archive', 'archive_fanart.jpg'),
                 ('action=list_program&id=1&day_min=0&label=Archive', 'archive_fanart.jpg'),
-                ('action=search_archive&label=Archive', 'archive_fanart.jpg')):
+                ('action=search_archive&label=Archive', 'search_fanart.jpg')):
             with self.subTest(query=query):
                 plugin.setPluginFanart.reset_mock()
                 module.router(query)
                 expected = str(Path('addon-path') / 'resources' / 'images' / filename)
                 plugin.setPluginFanart.assert_called_once_with(1, expected)
+        addon.Addon.return_value.getSetting.return_value = 'true'
+        gui.ListItem.side_effect = [MagicMock() for _ in range(3)]
+        plugin.addDirectoryItem.reset_mock()
+        module.main_menu()
+        self.assertEqual(
+            [entry.args[1]['action'] for entry in plugin.addDirectoryItem.call_args_list],
+            ['list_live', 'list_archive', 'search_archive'])

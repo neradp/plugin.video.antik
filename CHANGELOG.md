@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.0.5 - 2026-12-02
+
+- Add a calendar for choosing archive days and optional Estuary archive timelines.
+- Move archive search to the main menu, update its artwork and improve result details.
+- Add live programme progress and optional Estuary progress bars.
+
 ## v0.0.4 - 2026-11-25
 
 - Fix live playback on servers that require a Referer, including JOJ, by

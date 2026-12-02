@@ -1,0 +1,59 @@
+<window>
+    <coordinates>
+        <system>1</system>
+    </coordinates>
+    <controls>
+        <control type="image" id="102">
+            <left>0</left>
+            <top>0</top>
+            <width>1280</width>
+            <height>720</height>
+            <texture colordiffuse="FF687985"></texture>
+            <aspectratio>scale</aspectratio>
+        </control>
+        <control type="image">
+            <left>0</left>
+            <top>0</top>
+            <width>1280</width>
+            <height>90</height>
+            <texture>frame/InfoBar.png</texture>
+        </control>
+        <control type="label" id="100">
+            <left>23</left>
+            <top>5</top>
+            <width>930</width>
+            <height>67</height>
+            <font>font45</font>
+            <shadowcolor>text_shadow</shadowcolor>
+            <label></label>
+        </control>
+        <control type="label">
+            <left>1050</left>
+            <top>5</top>
+            <width>210</width>
+            <height>48</height>
+            <align>right</align>
+            <font>font_clock</font>
+            <shadowcolor>text_shadow</shadowcolor>
+            <label>$INFO[System.Time]</label>
+        </control>
+        <control type="label">
+            <left>1080</left>
+            <top>58</top>
+            <width>140</width>
+            <height>30</height>
+            <align>right</align>
+            <label>$INFO[Weather.Data(Current.Temperature)]</label>
+            <visible>Skin.HasSetting(show_weatherinfo) + Weather.IsFetched</visible>
+        </control>
+        <control type="image">
+            <left>1225</left>
+            <top>58</top>
+            <width>30</width>
+            <height>30</height>
+            <aspectratio>keep</aspectratio>
+            <texture>$INFO[Weather.Data(Current.FanartCode),weather/small/,.png]</texture>
+            <visible>Skin.HasSetting(show_weatherinfo) + Weather.IsFetched + !String.IsEqual(Weather.Data(Current.FanartCode),na)</visible>
+        </control>
+    </controls>
+</window>

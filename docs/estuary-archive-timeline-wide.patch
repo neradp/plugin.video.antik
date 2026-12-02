@@ -1,0 +1,84 @@
+diff --git a/xml/View_55_WideList.xml b/xml/View_55_WideList.xml
+--- a/xml/View_55_WideList.xml
++++ b/xml/View_55_WideList.xml
+@@ -22,6 +22,80 @@
+ 					<onup>55</onup>
+ 					<ondown>55</ondown>
+ 					<viewtype label="$LOCALIZE[31107]">list</viewtype>
++					<focusedlayout height="list_item_height" condition="String.StartsWith(Container.FolderPath,plugin://plugin.video.antik/) + [String.Contains(Container.FolderPath,action=list_archive_days) | String.Contains(Container.FolderPath,action=list_program)]">
++						<control type="image">
++							<left>0</left>
++							<right>0</right>
++							<bottom>0</bottom>
++							<texture colordiffuse="button_focus">lists/focus.png</texture>
++							<visible>Control.HasFocus(55)</visible>
++						</control>
++						<control type="label">
++							<left>35</left>
++							<width>95</width>
++							<top>0</top>
++							<bottom>0</bottom>
++							<aligny>center</aligny>
++							<font>font23_narrow</font>
++							<label>$INFO[ListItem.Property(Antik.ArchiveStart)]</label>
++							<shadowcolor>text_shadow</shadowcolor>
++						</control>
++						<control type="label">
++							<left>140</left>
++							<top>0</top>
++							<bottom>0</bottom>
++							<right>40</right>
++							<aligny>center</aligny>
++							<scroll>true</scroll>
++							<label>$INFO[ListItem.Property(Antik.ArchiveTitle)]</label>
++							<shadowcolor>text_shadow</shadowcolor>
++							<visible>!String.IsEmpty(ListItem.Property(Antik.ArchiveStart))</visible>
++						</control>
++						<control type="label">
++							<left>105</left>
++							<top>0</top>
++							<bottom>0</bottom>
++							<right>40</right>
++							<aligny>center</aligny>
++							<scroll>true</scroll>
++							<label>$INFO[ListItem.Label]</label>
++							<shadowcolor>text_shadow</shadowcolor>
++							<visible>String.IsEmpty(ListItem.Property(Antik.ArchiveStart))</visible>
++						</control>
++					</focusedlayout>
++					<itemlayout height="list_item_height" condition="String.StartsWith(Container.FolderPath,plugin://plugin.video.antik/) + [String.Contains(Container.FolderPath,action=list_archive_days) | String.Contains(Container.FolderPath,action=list_program)]">
++						<control type="label">
++							<left>35</left>
++							<width>95</width>
++							<top>0</top>
++							<bottom>0</bottom>
++							<aligny>center</aligny>
++							<font>font23_narrow</font>
++							<label>$INFO[ListItem.Property(Antik.ArchiveStart)]</label>
++							<textcolor>grey</textcolor>
++							<shadowcolor>text_shadow</shadowcolor>
++						</control>
++						<control type="label">
++							<left>140</left>
++							<top>0</top>
++							<bottom>0</bottom>
++							<right>40</right>
++							<aligny>center</aligny>
++							<label>$INFO[ListItem.Property(Antik.ArchiveTitle)]</label>
++							<shadowcolor>text_shadow</shadowcolor>
++							<visible>!String.IsEmpty(ListItem.Property(Antik.ArchiveStart))</visible>
++						</control>
++						<control type="label">
++							<left>105</left>
++							<top>0</top>
++							<bottom>0</bottom>
++							<right>40</right>
++							<aligny>center</aligny>
++							<label>$INFO[ListItem.Label]</label>
++							<shadowcolor>text_shadow</shadowcolor>
++							<visible>String.IsEmpty(ListItem.Property(Antik.ArchiveStart))</visible>
++						</control>
++					</itemlayout>
+ 					<focusedlayout height="list_item_height" condition="Container.Content(tvshows) | Container.Content(seasons) | Container.Content(episodes) | Container.Content(movies) | Container.Content(musicvideos) | Container.Content(videos) | Container.Content(games) | Window.IsActive(videoplaylist) | Window.IsActive(musicplaylist)">
+ 						<control type="image">
+ 							<left>0</left>
